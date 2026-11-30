@@ -28,6 +28,20 @@ jobs:
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
+      - name: Find the project folder
+        shell: bash
+        run: |
+          # The project may be at the top of the repository or one folder down (as in the ZIP: Msingi_Accounting/). Either works.
+          if [ -f package.json ]; then d=.
+          elif [ -f Msingi_Accounting/package.json ]; then d=Msingi_Accounting
+          else d="$(dirname "$(find . -maxdepth 3 -name package.json -not -path '*/node_modules/*' | head -1)")"; fi
+          if [ ! -f "$d/package.json" ] || [ ! -d "$d/src-tauri" ]; then
+            echo "::error::Could not find the Msingi project (package.json beside a src-tauri folder). Upload the contents of the Msingi_Accounting folder to the repository."
+            ls -R . | head -60
+            exit 1
+          fi
+          echo "Project folder: $d"
+          echo "PROJECT_DIR=$d" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -36,25 +50,30 @@ jobs:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: ${{ env.PROJECT_DIR }}/src-tauri
       - name: Install npm packages
         shell: bash
+        working-directory: ${{ env.PROJECT_DIR }}
         run: |
           if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
       - name: Run tests
         shell: bash
+        working-directory: ${{ env.PROJECT_DIR }}
         run: |
           npm test
           npm run test:e2e
-      - name: Run printer (Rust) tests
+      - name: Run Rust tests
         shell: bash
+        working-directory: ${{ env.PROJECT_DIR }}
         run: cargo test --manifest-path src-tauri/Cargo.toml --lib
       - name: Build installer
         shell: bash
+        working-directory: ${{ env.PROJECT_DIR }}
         run: npm run tauri build -- --target ${{ matrix.target }}
         # To sign later, add the certificate secrets as environment variables here (see COMMERCIAL_GUIDE.md).
       - name: Collect installers
         shell: bash
+        working-directory: ${{ env.PROJECT_DIR }}
         run: |
           mkdir -p installers
           B="src-tauri/target/${{ matrix.target }}/release/bundle"
@@ -64,5 +83,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: msingi-${{ matrix.name }}
-          path: installers/*
+          path: ${{ env.PROJECT_DIR }}/installers/*
           if-no-files-found: error
