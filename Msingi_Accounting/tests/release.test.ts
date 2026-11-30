@@ -56,7 +56,7 @@ assert.equal(plock.version, (pkg as any).version, "package-lock.json is from ano
 assert.equal(plock.packages["node_modules/@tauri-apps/plugin-sql"], undefined, "package-lock.json still lists the SQL plugin");
 assert.match(clock, /name = "rusqlite"/, "Cargo.lock lacks rusqlite: it is from before v0.14.6");
 assert.doesNotMatch(clock, /name = "(tauri-plugin-sql|sqlx)"/, "Cargo.lock still lists the SQL plugin");
-const crate = clock.match(/name = "tauri"\nversion = "(\d+\.\d+)\./)?.[1], api = plock.packages["node_modules/@tauri-apps/api"].version.match(/^(\d+\.\d+)\./)?.[1];
+const crate = clock.match(/name = "tauri"\r?\nversion = "(\d+\.\d+)\./)?.[1], api = plock.packages["node_modules/@tauri-apps/api"].version.match(/^(\d+\.\d+)\./)?.[1];
 assert.ok(crate && api && crate === api, `tauri crate ${crate} and @tauri-apps/api ${api} must share a minor version`);
 assert.match(readFileSync("vite.config.ts", "utf8"), /ignored:\s*\[\s*"\*\*\/src-tauri\/\*\*"/, "Vite must ignore src-tauri or it crashes with EBUSY on Windows while Rust builds");
 if (existsSync("../BUILD_WINDOWS.bat")) { const bb = readFileSync("../BUILD_WINDOWS.bat", "latin1"); assert.doesNotMatch(bb, /LOG_FILE: =0/, "replacing spaces in the whole log path breaks user names that contain a space"); assert.match(bb, /STAMP: =0/); }
